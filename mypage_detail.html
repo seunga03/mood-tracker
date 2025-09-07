@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script
+      type="module"
+      src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"
+    ></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>감정 기록</title>
+    <style>
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="detailView">
+      <p id="mood"></p>
+      <p id="note"></p>
+      <p id="date"></p>
+      <button onclick="showEditForm()">수정하기</button>
+      <button onclick="deleteMood()">삭제하기</button>
+      <button onclick="goToList()">목록으로</button>
+    </div>
+    <div id="editForm" class="hidden">
+      <h2>감정 기록 수정</h2>
+      <form onsubmit="updateMood(event)">
+        <label
+          ><input
+            type="text"
+            pattern="[\p{Emoji}]+"
+            id="editMood"
+            placeholder="감정을 수정해 보세요!"
+            required /></label
+        ><br />
+        <label>
+          <textarea
+            id="editNote"
+            placeholder="내용을 수정해 보세요!"
+            required
+          ></textarea></label
+        ><br />
+        <label> <input type="date" id="editDate" required /> </label><br />
+        <button type="submit">저장</button>
+        <button type="button" onclick="cancelEdit()">취소</button>
+      </form>
+    </div>
+    <script>
+      const moodId = new URLSearchParams(window.location.search).get("id");
+      const currentUserId = localStorage.getItem("currentUserId") || 1;
+      function loadMood() {
+        fetch(`http://localhost:3000/moods/${moodId}`)
+          .then((response) => {
+            return response.json();
+          })
+          .then((mood) => {
+            document.getElementById("mood").innerText = `${mood.mood}`;
+            document.getElementById("note").innerText = `${mood.note}`;
+            document.getElementById("date").innerText = `${mood.date}`;
+          })
+          .catch((error) => console.error("감정 기록 로드 실패:", error));
+      }
+
+      loadMood();
+
+      function goToList() {
+        location.href = "http://127.0.0.1:5500/e_mypage/mypage_list.html";
+      }
+
+      function showEditForm() {
+        document.getElementById("detailView").classList.add("hidden");
+        document.getElementById("editForm").classList.remove("hidden");
+
+        fetch(`http://localhost:3000/moods/${moodId}`)
+          .then((response) => response.json())
+          .then((mood) => {
+            document.getElementById("editMood").value = mood.mood;
+            document.getElementById("editNote").value = mood.note;
+            document.getElementById("editDate").value = mood.date;
+          })
+          .catch((error) => console.error("수정 데이터 로드 실패:", error));
+      }
+
+      function cancelEdit() {
+        document.getElementById("editForm").classList.add("hidden");
+        document.getElementById("detailView").classList.remove("hidden");
+      }
+
+      function updateMood(event) {
+        event.preventDefault();
+        const mood = document.getElementById("editMood").value;
+        const note = document.getElementById("editNote").value;
+        const date = document.getElementById("editDate").value;
+
+        fetch(`http://localhost:3000/moods/${moodId}`, {
+          method: "PUT",
+          headers: {
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({ mood, note, date, userId: currentUserId }),
+        })
+          .then((response) => {
+            return response.json();
+          })
+          .then((mood) => {
+            console.log("감정 기록 수정 성공:", mood);
+            document.getElementById("mood").innerText = `제목: ${mood.mood}`;
+            document.getElementById("note").innerText = `내용: ${mood.note}`;
+            cancelEdit();
+          })
+          .catch((error) => console.error("감정 기록 수정 실패:", error));
+      }
+
+      function deleteMood() {
+        fetch(`http://localhost:3000/moods/${moodId}`, {
+          method: "DELETE",
+        })
+          .then((response) => {
+            console.log("감정 기록 삭제 성공");
+            goToList();
+          })
+          .catch((error) => console.error("감정 기록 삭제 실패:", error));
+      }
+
+      console.log(moodId);
+    </script>
+  </body>
+</html>

@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <script
+      type="module"
+      src="https://cdn.jsdelivr.net/npm/emoji-picker-element@^1/index.js"
+    ></script>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>감정 기록 등록</title>
+    <style>
+      .hidden {
+        display: none;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>감정 기록 목록</h1>
+    <form id="writeForm">
+      <div class="row">
+        <label>
+          감정:
+          <input
+            id="mood"
+            type="text"
+            readonly
+            required
+            placeholder="이모지를 선택하세요!"
+          />
+        </label>
+      </div>
+      <div class="row">
+        <emoji-picker id="picker" class="hidden"></emoji-picker>
+      </div>
+      <div class="row">
+        <label>내용: <textarea id="note" required></textarea></label><br />
+      </div>
+      <div class="row">
+        <label>날짜: <input type="date" id="date" required /></label><br />
+      </div>
+      <button type="submit">등록</button>
+      <button
+        type="button"
+        onclick="location.href='http://127.0.0.1:5500/e_mypage/mypage_list.html'"
+      >
+        취소
+      </button>
+    </form>
+    <script>
+      const currentUserId = localStorage.getItem("currentUserId") || 1;
+
+      // [추가] 오늘 날짜 기본값 세팅
+      const dateEl = document.getElementById("date");
+      if (!dateEl.value) {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, "0");
+        const dd = String(today.getDate()).padStart(2, "0");
+        dateEl.value = `${yyyy}-${mm}-${dd}`;
+      }
+
+      const picker = document.getElementById("picker");
+      const moodInput = document.getElementById("mood");
+
+      // input 클릭 시 picker 표시
+      moodInput.addEventListener("click", () => {
+        picker.classList.remove("hidden");
+      });
+
+      // [추가] 이모지 선택기 → mood에 단일 이모지만 설정
+      picker.addEventListener("emoji-click", (event) => {
+        const emoji = event.detail.unicode; // 선택된 이모지
+        moodInput.value = emoji; // 항상 '하나만' 세팅
+        picker.classList.add("hidden"); // 다시 숨김
+      });
+
+      document
+        .getElementById("writeForm")
+        .addEventListener("submit", function (event) {
+          event.preventDefault();
+          const mood = document.getElementById("mood").value;
+          const note = document.getElementById("note").value;
+          const date = document.getElementById("date").value;
+
+          fetch("http://localhost:3000/moods", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+            },
+            body: JSON.stringify({ mood, note, date, userId: currentUserId }),
+          })
+            .then((response) => response.json())
+            .then((created) => {
+              console.log("감정 기록 생성 성공:", created);
+              location.href = "http://127.0.0.1:5500/e_mypage/mypage_list.html";
+            })
+            .catch((error) => {
+              console.error("게시글 생성 실패:", error);
+              alert("등록에 실패했습니다.");
+            });
+        });
+    </script>
+  </body>
+</html>

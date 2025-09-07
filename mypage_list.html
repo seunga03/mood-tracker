@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>감정 기록 목록</title>
+  </head>
+  <body>
+    <h1>감정 기록 목록</h1>
+    <button
+      onclick="location.href='http://127.0.0.1:5500/e_mypage/mypage_write.html'"
+    >
+      감정 기록 등록
+    </button>
+    <ul id="moodList"></ul>
+
+    <script>
+      localStorage.setItem("currentUserId", "1");
+      function loadMoods() {
+        fetch("http://localhost:3000/moods")
+          .then((response) => response.json())
+          .then((moods) => {
+            const moodList = document.getElementById("moodList");
+            moodList.innerHTML = "";
+            moods.forEach((mood) => {
+              const li = document.createElement("li");
+              li.innerHTML = `<a href="http://127.0.0.1:5500/e_mypage/mypage_detail.html?id=${mood.id}">${mood.mood} ${mood.note}</a>`;
+              moodList.appendChild(li);
+            });
+          })
+          .catch((error) => console.error("감정 기록 로드 실패:", error));
+      }
+      loadMoods();
+    </script>
+  </body>
+</html>
